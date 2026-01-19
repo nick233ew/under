@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Under</title>
+    <link rel="icon" type="image/png" href="/logo.png">
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
+            color: #e8e8e8;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        header {
+            background: rgba(18, 18, 18, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .menu-icon {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            transition: all 0.3s ease;
+        }
+
+        .menu-icon:hover {
+            transform: scale(1.1);
+        }
+
+        .menu-icon span {
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, #fff, #888);
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 22px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff, #aaa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .logo:hover {
+            transform: translateY(-1px);
+        }
+
+        .logo img {
+            height: 36px;
+            width: auto;
+            filter: drop-shadow(0 2px 8px rgba(255, 255, 255, 0.2));
+        }
+
+        .search-container {
+            flex: 1;
+            max-width: 640px;
+            display: flex;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .search-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(255, 255, 255, 0.1);
+            padding: 12px 18px;
+            color: white;
+            font-size: 15px;
+            border-radius: 50px 0 0 50px;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .search-input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(62, 166, 255, 0.5);
+            box-shadow: 0 0 0 3px rgba(62, 166, 255, 0.1);
+        }
+
+        .search-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1.5px solid rgba(255, 255, 255, 0.1);
+            padding: 0 28px;
+            cursor: pointer;
+            border-radius: 0 50px 50px 0;
+            border-left: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: scale(1.02);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .profile-pic {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .profile-pic:hover {
+            border-color: #3ea6ff;
+            transform: scale(1.08);
+            box-shadow: 0 4px 12px rgba(62, 166, 255, 0.4);
+        }
+
+        .signin-btn {
+            background: linear-gradient(135deg, #3ea6ff, #2d8dd8);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 24px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(62, 166, 255, 0.3);
+        }
+
+        .signin-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(62, 166, 255, 0.4);
+        }
+
+        /* Main Layout */
+        .main-container {
+            display: flex;
+            min-height: calc(100vh - 64px);
+        }
+
+        .video-container {
+            flex: 1;
+            padding: 28px;
+            overflow-y: auto;
+        }
+
+        .video-player-section {
+            max-width: 1320px;
+            margin: 0 auto;
+        }
+
+        .video-player {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: linear-gradient(135deg, #1a1a1a, #0f0f0f);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .video-placeholder {
+            font-size: 64px;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
+        }
+
+        .video-iframe {
+            width: 100%;
+            height: 100%;
+            border-radius: 16px;
+        }
+
+        .video-info {
+            padding: 16px 0;
+        }
+
+        .video-title {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            line-height: 1.3;
+        }
+
+        .video-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .channel-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .channel-pic {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .channel-details {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .channel-name {
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .follower-count {
+            font-size: 13px;
+            color: #999;
+        }
+
+        .video-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 11px 18px;
+            border-radius: 24px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
+        }
+
+        .action-btn.disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .action-btn.disabled:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Comments Section */
+        .comments-section {
+            margin-top: 32px;
+        }
+
+        .comments-header {
+            font-size: 21px;
+            font-weight: 600;
+            margin-bottom: 28px;
+        }
+
+        .comment-input-container {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 32px;
+            align-items: flex-start;
+        }
+
+        .comment-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.04);
+            border: none;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 12px 0;
+            font-size: 15px;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .comment-input:focus {
+            outline: none;
+            border-bottom-color: #3ea6ff;
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .comment-item {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            padding: 16px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.02);
+            transition: all 0.3s ease;
+        }
+
+        .comment-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .comment-pic {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .comment-content {
+            flex: 1;
+        }
+
+        .comment-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .comment-author {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .comment-time {
+            font-size: 13px;
+            color: #888;
+        }
+
+        .comment-text {
+            font-size: 14px;
+            margin-bottom: 12px;
+            line-height: 1.5;
+            color: #d8d8d8;
+        }
+
+        .comment-actions {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .comment-action {
+            background: transparent;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            padding: 6px 12px;
+            border-radius: 16px;
+        }
+
+        .comment-action:hover {
+            color: white;
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 420px;
+            background: rgba(15, 15, 15, 0.8);
+            backdrop-filter: blur(10px);
+            border-left: 1px solid rgba(255, 255, 255, 0.08);
+            overflow-y: auto;
+            padding: 16px 12px;
+        }
+
+        .sidebar-video {
+            display: flex;
+            gap: 12px;
+            padding: 10px;
+            cursor: pointer;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-video:hover {
+            background: rgba(255, 255, 255, 0.06);
+            transform: translateX(4px);
+        }
+
+        .sidebar-thumbnail {
+            width: 168px;
+            height: 94px;
+            background: linear-gradient(135deg, #2a2a2a, #1a1a1a);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .video-duration {
+            position: absolute;
+            bottom: 6px;
+            right: 6px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            backdrop-filter: blur(4px);
+        }
+
+        .sidebar-video-info {
+            flex: 1;
+        }
+
+        .sidebar-video-title {
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.4;
+            margin-bottom: 6px;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        .sidebar-channel-name {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 4px;
+        }
+
+        .sidebar-video-meta {
+            font-size: 12px;
+            color: #888;
+        }
+
+        /* For You Page */
+        .for-you-page {
+            padding: 28px;
+            max-width: 1920px;
+            margin: 0 auto;
+        }
+
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 24px;
+        }
+
+        .video-card {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .video-card:hover {
+            transform: translateY(-6px);
+        }
+
+        .video-thumbnail {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: linear-gradient(135deg, #2a2a2a, #1a1a1a);
+            border-radius: 16px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 56px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+        }
+
+        .video-card:hover .video-thumbnail {
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+        }
+
+        .video-card-info {
+            display: flex;
+            gap: 14px;
+            padding: 0 4px;
+        }
+
+        .video-card-pic {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .video-card-details {
+            flex: 1;
+        }
+
+        .video-card-title {
+            font-size: 15px;
+            font-weight: 600;
+            line-height: 1.4;
+            margin-bottom: 6px;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        .video-card-channel {
+            font-size: 13px;
+            color: #999;
+            margin-bottom: 4px;
+        }
+
+        .video-card-meta {
+            font-size: 13px;
+            color: #888;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .follow-btn {
+            background: linear-gradient(135deg, #ffffff, #e0e0e0);
+            color: #0a0a0a;
+            border: none;
+            padding: 11px 20px;
+            border-radius: 24px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(255, 255, 255, 0.2);
+        }
+
+        .follow-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(255, 255, 255, 0.3);
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="menu-icon">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        <a href="/" class="logo">
+            <img src="/logo.png" alt="Under">
+            <span>Under</span>
+        </a>
+        <div class="search-container">
+            <input type="text" class="search-input" id="searchInput" placeholder="Search">
+            <button class="search-btn" onclick="searchVideos()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
+                    <path d="M20.87,20.17l-5.59-5.59C16.35,13.35,17,11.75,17,10c0-3.87-3.13-7-7-7s-7,3.13-7,7s3.13,7,7,7c1.75,0,3.35-0.65,4.58-1.71 l5.59,5.59L20.87,20.17z M10,16c-3.31,0-6-2.69-6-6s2.69-6,6-6s6,2.69,6,6S13.31,16,10,16z"/>
+                </svg>
+            </button>
+        </div>
+        <div class="header-right">
+            {% if session.get('user') %}
+                <img src="{{ session['user']['picture'] }}" class="profile-pic" onclick="showMyWorld()" title="My World">
+                <button class="signin-btn" onclick="logout()">Sign Out</button>
+            {% else %}
+                <a href="/login"><button class="signin-btn">Sign In</button></a>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- For You Page -->
+        <div id="forYouPage" class="for-you-page">
+            <div class="video-grid" id="videoGrid"></div>
+        </div>
+
+        <!-- Video Player Page -->
+        <div id="videoPlayerPage" class="hidden" style="display: flex; width: 100%;">
+            <div class="video-container">
+                <div class="video-player-section">
+                    <div class="video-player" id="videoPlayer">
+                        <span class="video-placeholder">ðŸ“¹</span>
+                    </div>
+
+                    <div class="video-info">
+                        <div class="video-title" id="videoTitle">Video Title</div>
+
+                        <div class="video-meta">
+                            <div class="channel-info">
+                                <img src="" class="channel-pic" id="channelPic">
+                                <div class="channel-details">
+                                    <div class="channel-name" id="channelName">Channel Name</div>
+                                    <div class="follower-count" id="channelFollowers">0 Followers</div>
+                                </div>
+                                <button class="follow-btn" id="followBtn" onclick="followChannel()">Follow</button>
+                            </div>
+
+                            <div class="video-actions">
+                                <button class="action-btn" id="likeBtn" onclick="likeVideo()">
+                                    <span>ðŸ‘</span>
+                                    <span id="likeCount">0</span>
+                                </button>
+                                <button class="action-btn" id="dislikeBtn" onclick="dislikeVideo()">
+                                    <span>ðŸ‘Ž</span>
+                                    <span id="dislikeCount">0</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="comments-section">
+                        <div class="comments-header"><span id="commentCount">0</span> Talks</div>
+
+                        {% if session.get('user') %}
+                        <div class="comment-input-container">
+                            <img src="{{ session['user']['picture'] }}" class="comment-pic">
+                            <input type="text" class="comment-input" id="commentInput" placeholder="Add a talk...">
+                            <button class="action-btn" onclick="addComment()">Talk</button>
+                        </div>
+                        {% else %}
+                        <div style="color: #999; margin-bottom: 28px; font-size: 15px;">Sign in to add talks</div>
+                        {% endif %}
+
+                        <div id="commentsList"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar" id="sidebar"></div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        const isSignedIn = {{ 'true' if session.get('user') else 'false' }};
+        const userId = '{{ session.get("user", {}).get("id", "") }}';
+        const userPicture = '{{ session.get("user", {}).get("picture", "") }}';
+        const userName = '{{ session.get("user", {}).get("name", "") }}';
+        let currentVideoId = null;
+
+        socket.on('connect', () => {
+            console.log('Connected');
+        });
+
+        socket.on('new_video', () => loadForYouPage());
+        socket.on('new_talk', (data) => {
+            if (data.video_id === currentVideoId) loadComments(currentVideoId);
+        });
+        socket.on('video_like_update', (data) => {
+            if (data.video_id === currentVideoId) {
+                document.getElementById('likeCount').textContent = data.likes;
+                document.getElementById('dislikeCount').textContent = data.dislikes;
+            }
+        });
+
+        function showForYouPage() {
+            document.getElementById('forYouPage').classList.remove('hidden');
+            document.getElementById('videoPlayerPage').classList.add('hidden');
+            currentVideoId = null;
+        }
+
+        function showVideoPlayer(videoId) {
+            currentVideoId = videoId;
+            document.getElementById('forYouPage').classList.add('hidden');
+            document.getElementById('videoPlayerPage').classList.remove('hidden');
+            loadVideo(videoId);
+            loadSidebar(videoId);
+            loadComments(videoId);
+        }
+
+        function loadForYouPage() {
+            fetch('/api/for_you')
+                .then(r => r.json())
+                .then(data => {
+                    const grid = document.getElementById('videoGrid');
+                    grid.innerHTML = data.videos.map(v => `
+                        <div class="video-card" onclick="showVideoPlayer('${v.id}')">
+                            <div class="video-thumbnail">
+                                <span>ðŸ“¹</span>
+                                <div class="video-duration">${Math.floor(Math.random() * 10) + 1}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}</div>
+                            </div>
+                            <div class="video-card-info">
+                                <img src="${v.owner_picture}" class="video-card-pic">
+                                <div class="video-card-details">
+                                    <div class="video-card-title">${v.title}</div>
+                                    <div class="video-card-channel">${v.owner_name}</div>
+                                    <div class="video-card-meta">${v.views} views â€¢ ${v.uploaded}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                });
+        }
+
+        function loadVideo(videoId) {
+            fetch(`/api/video/${videoId}`)
+                .then(r => r.json())
+                .then(v => {
+                    document.getElementById('videoTitle').textContent = v.title;
+                    document.getElementById('channelPic').src = v.owner_picture;
+                    document.getElementById('channelName').textContent = v.owner_name;
+                    document.getElementById('channelFollowers').textContent = v.followers + ' Followers';
+                    document.getElementById('likeCount').textContent = v.likes;
+                    document.getElementById('dislikeCount').textContent = v.dislikes;
+
+                    const player = document.getElementById('videoPlayer');
+                    if (v.url.includes('youtube.com') || v.url.includes('youtu.be')) {
+                        let videoIdYt = v.url.split('v=')[1] || v.url.split('/').pop();
+                        if (videoIdYt.includes('&')) videoIdYt = videoIdYt.split('&')[0];
+                        player.innerHTML = `<iframe class="video-iframe" src="https://www.youtube.com/embed/${videoIdYt}" frameborder="0" allowfullscreen></iframe>`;
+                    } else {
+                        player.innerHTML = `<span class="video-placeholder">ðŸ“¹</span><p style="position:absolute;bottom:20px;">URL: ${v.url}</p>`;
+                    }
+
+                    if (!isSignedIn) {
+                        document.getElementById('likeBtn').classList.add('disabled');
+                        document.getElementById('dislikeBtn').classList.add('disabled');
+                        document.getElementById('followBtn').classList.add('disabled');
+                    }
+                });
+        }
+
+        function loadSidebar(currentVideoId) {
+            fetch('/api/for_you')
+                .then(r => r.json())
+                .then(data => {
+                    const sidebar = document.getElementById('sidebar');
+                    sidebar.innerHTML = data.videos
+                        .filter(v => v.id !== currentVideoId)
+                        .slice(0, 15)
+                        .map(v => `
+                            <div class="sidebar-video" onclick="showVideoPlayer('${v.id}')">
+                                <div class="sidebar-thumbnail">
+                                    <span>ðŸ“¹</span>
+                                    <div class="video-duration">${Math.floor(Math.random() * 10) + 1}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}</div>
+                                </div>
+                                <div class="sidebar-video-info">
+                                    <div class="sidebar-video-title">${v.title}</div>
+                                    <div class="sidebar-channel-name">${v.owner_name}</div>
+                                    <div class="sidebar-video-meta">${v.views} views â€¢ ${v.uploaded}</div>
+                                </div>
+                            </div>
+                        `).join('');
+                });
+        }
+
+        function loadComments(videoId) {
+            fetch(`/api/video/${videoId}/talks`)
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('commentCount').textContent = data.talks.length;
+                    const list = document.getElementById('commentsList');
+                    list.innerHTML = data.talks.map(t => `
+                        <div class="comment-item">
+                            <img src="${t.author_picture || 'https://via.placeholder.com/40'}" class="comment-pic">
+                            <div class="comment-content">
+                                <div class="comment-header">
+                                    <span class="comment-author">${t.author}</span>
+                                    <span class="comment-time">${t.time}</span>
+                                </div>
+                                <div class="comment-text">${t.text}</div>
+                                <div class="comment-actions">
+                                    <button class="comment-action ${!isSignedIn ? 'disabled' : ''}" onclick="${isSignedIn ? `likeTalk('${t.id}')` : ''}">
+                                        ðŸ‘ <span id="talk-likes-${t.id}">${t.likes}</span>
+                                    </button>
+                                    <button class="comment-action ${!isSignedIn ? 'disabled' : ''}" onclick="${isSignedIn ? `dislikeTalk('${t.id}')` : ''}">
+                                        ðŸ‘Ž <span id="talk-dislikes-${t.id}">${t.dislikes}</span>
+                                    </button>
+                                    ${isSignedIn ? '<button class="comment-action">Reply</button>' : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                });
+        }
+
+        function likeVideo() {
+            if (!isSignedIn) return alert('Sign in to like videos');
+            fetch('/api/like_video', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({video_id: currentVideoId})
+            });
+        }
+
+        function dislikeVideo() {
+            if (!isSignedIn) return alert('Sign in to dislike videos');
+            fetch('/api/dislike_video', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({video_id: currentVideoId})
+            });
+        }
+
+        function followChannel() {
+            if (!isSignedIn) return alert('Sign in to follow channels');
+            fetch(`/api/video/${currentVideoId}`)
+                .then(r => r.json())
+                .then(v => {
+                    fetch('/api/follow', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({world_id: v.world_id})
+                    });
+                });
+        }
+
+        function addComment() {
+            const input = document.getElementById('commentInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            fetch('/api/add_talk', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({video_id: currentVideoId, text})
+            }).then(() => {
+                input.value = '';
+            });
+        }
+
+        function likeTalk(talkId) {
+            fetch('/api/like_talk', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({talk_id: talkId, video_id: currentVideoId})
+            });
+        }
+
+        function dislikeTalk(talkId) {
+            fetch('/api/dislike_talk', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({talk_id: talkId, video_id: currentVideoId})
+            });
+        }
+
+        function searchVideos() {
+            const query = document.getElementById('searchInput').value;
+            if (!query) return;
+
+            fetch(`/api/search?q=${encodeURIComponent(query)}`)
+                .then(r => r.json())
+                .then(data => {
+                    const grid = document.getElementById('videoGrid');
+                    grid.innerHTML = data.videos.map(v => `
+                        <div class="video-card" onclick="showVideoPlayer('${v.id}')">
+                            <div class="video-thumbnail">
+                                <span>ðŸ“¹</span>
+                                <div class="video-duration">${Math.floor(Math.random() * 10) + 1}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}</div>
+                            </div>
+                            <div class="video-card-info">
+                                <img src="${v.owner_picture}" class="video-card-pic">
+                                <div class="video-card-details">
+                                    <div class="video-card-title">${v.title}</div>
+                                    <div class="video-card-channel">${v.owner_name}</div>
+                                    <div class="video-card-meta">${v.views} views â€¢ ${v.uploaded}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                });
+        }
+
+        function showMyWorld() {
+            window.location.href = '/my_world';
+        }
+
+        function logout() {
+            window.location.href = '/logout';
+        }
+
+        loadForYouPage();
+        setInterval(() => {
+            if (!currentVideoId) loadForYouPage();
+        }, 10000);
+    </script>
+</body>
+</html>

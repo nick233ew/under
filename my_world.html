@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My World - Under</title>
+    <link rel="icon" type="image/png" href="/logo.png">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Roboto', Arial, sans-serif;
+            background: #0f0f0f;
+            color: #fff;
+            min-height: 100vh;
+        }
+        header {
+            background: #212121;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            border-bottom: 1px solid #303030;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            text-decoration: none;
+        }
+        .logo img {
+            height: 32px;
+            width: auto;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        .world-banner {
+            text-align: center;
+            padding: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            margin-bottom: 40px;
+        }
+        .world-profile-pic {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid white;
+            margin-bottom: 20px;
+        }
+        .upload-section {
+            background: #212121;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        input[type="text"] {
+            flex: 1;
+            background: #121212;
+            border: 1px solid #303030;
+            padding: 12px;
+            color: white;
+            border-radius: 8px;
+        }
+        .btn {
+            background: #3ea6ff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .btn:hover {
+            background: #2d8fd8;
+        }
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .video-card {
+            background: #212121;
+            border-radius: 12px;
+            padding: 15px;
+            cursor: pointer;
+        }
+        .video-card:hover {
+            background: #2a2a2a;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="/" class="logo">
+            <img src="/logo.png" alt="Under">
+            <span>Under</span>
+        </a>
+        <div style="flex: 1;"></div>
+        <button class="btn" onclick="location.href='/logout'">Sign Out</button>
+    </header>
+
+    <div class="container">
+        <div class="world-banner">
+            <img src="{{ session['user']['picture'] }}" class="world-profile-pic">
+            <h1>{{ session['user']['name'] }}'s World</h1>
+            <p style="margin-top: 10px; font-size: 18px;" id="followerCount">0 Followers</p>
+        </div>
+
+        <div class="upload-section">
+            <h2>Upload Video</h2>
+            <div class="input-group">
+                <input type="text" id="videoTitle" placeholder="Video title...">
+                <input type="text" id="videoUrl" placeholder="Video URL (YouTube or direct link)...">
+                <button class="btn" onclick="uploadVideo()">Upload</button>
+            </div>
+        </div>
+
+        <h2 style="margin-bottom: 20px;">Your Videos</h2>
+        <div class="video-grid" id="videoGrid"></div>
+    </div>
+
+    <script>
+        const userId = '{{ session["user"]["id"] }}';
+
+        function loadVideos() {
+            fetch('/api/my_world')
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('followerCount').textContent = data.followers + ' Followers';
+                    const grid = document.getElementById('videoGrid');
+                    grid.innerHTML = data.videos.map(v => `
+                        <div class="video-card" onclick="window.location.href='/?video=${v.id}'">
+                            <h3>${v.title}</h3>
+                            <p style="color: #aaa; margin-top: 8px;">${v.views} views â€¢ ${v.uploaded}</p>
+                        </div>
+                    `).join('') || '<p style="color: #aaa;">No videos yet</p>';
+                });
+        }
+
+        function uploadVideo() {
+            const title = document.getElementById('videoTitle').value;
+            const url = document.getElementById('videoUrl').value;
+            if (!title || !url) return alert('Fill all fields');
+
+            fetch('/api/upload_video', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({world_id: userId, title, url})
+            }).then(() => {
+                document.getElementById('videoTitle').value = '';
+                document.getElementById('videoUrl').value = '';
+                loadVideos();
+            });
+        }
+
+        loadVideos();
+    </script>
+</body>
+</html>
